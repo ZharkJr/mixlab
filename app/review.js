@@ -110,7 +110,7 @@ export function openReview(mix, an, audioUrl, actions) {
     const a = e.target.closest('[data-act]'), j = e.target.closest('[data-jump]');
     if (a && a.dataset.act === 'close') close();
     if (a && a.dataset.act === 'export') actions.exportAudio();
-    if (a && a.dataset.act === 'delete') { if (await actions.remove()) close(); }
+    if (a && a.dataset.act === 'delete') { if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = 'Click again to delete'; setTimeout(() => { if (a.isConnected) { delete a.dataset.sure; a.textContent = 'Delete'; } }, 4000); } else if (await actions.remove()) close(); }
     if (j && au) { au.currentTime = +j.dataset.jump; au.play().catch(() => {}); }
     if (e.target.id === 'rvPlay' && au) { au.paused ? au.play().catch(() => {}) : au.pause(); }
   };

@@ -279,9 +279,8 @@ async function toggleRec() {
 function showReview(mix, an, blob) {
   const url = blob ? URL.createObjectURL(blob) : null;
   openReview(mix, an, url, {
-    exportAudio: blob ? () => exportMix(mix, blob) : null,
+    exportAudio: blob && DESK ? () => exportMix(mix, blob) : null,
     remove: async () => {
-      if (!confirm('Delete this mix and its recording?')) return false;
       if (DESK) { try { await window.mixlab.mixDelete(mix.id); } catch (e) {} }
       memMixes.delete(mix.id); prog.removeMix(mix.id); return true;
     },

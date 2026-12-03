@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob: data:">
+<title>Mixlab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE pro tool: dense, quiet, precise; the music and the numbers carry it
+   IDEA the screen of a club deck: waveforms across the top, two decks around a mixer, a browser and a coach below
+   PICTURE full-width paired waveforms with rekordbox beatgrids and one playhead
+   COLOUR near-black, hairline rules, deck A ice blue, deck B rose, mint for locked, amber for cue and warnings
+   TYPE Inter Tight for numerals and labels, Inter for text, falling back to Segoe UI Variable / SF
+   LAYOUT top bar; waveforms; deck A | mixer | deck B; playlists | tracks | coach; setup drawer and full-screen sheets */
+:root{color-scheme:dark;--bg:#0b0c0e;--p1:#121317;--p2:#17191e;--p3:#1e2026;--hl:#24262d;--hl2:#2f323a;--ink:#e9eaee;--mute:#8d929c;--dim:#5d626c;--a:#4cc2ff;--b:#ff5c8a;--ok:#7de2a8;--warn:#ffbf5a;--bad:#ff6b6b;--r:10px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,"Segoe UI Variable Text","Segoe UI",-apple-system,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+.n,.big{font-family:"Inter Tight",Inter,"Segoe UI Variable Display",-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-rows:46px clamp(130px,23vh,230px) auto minmax(210px,1fr);gap:8px;padding:0 10px 10px}
+.bar{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--hl);margin:0 -10px;padding:0 14px}
+.logo{display:flex;align-items:center;gap:9px;font:700 16px "Inter Tight",Inter,sans-serif;letter-spacing:-.01em}
+.seg{display:flex;background:var(--p1);border:1px solid var(--hl);border-radius:8px;padding:2px;gap:2px}
+.seg button{all:unset;cursor:pointer;padding:5px 12px;border-radius:6px;font-weight:500;color:var(--mute);font-size:13px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--hl2);color:var(--ink)}
+.seg.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sp{flex:1}
+.pill{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:5px 12px;border:1px solid var(--hl);border-radius:20px;font-size:13px;color:var(--mute);white-space:nowrap;max-width:260px}
+.pill span{overflow:hidden;text-overflow:ellipsis}
+.pill:hover{border-color:var(--hl2);color:var(--ink)}
+.lvl{font:700 12px "Inter Tight",sans-serif;background:var(--ok);color:#08120c;border-radius:5px;padding:1px 6px}
+.xpbar{width:54px;height:4px;border-radius:2px;background:var(--hl2);overflow:hidden;display:block}
+.xpbar b{display:block;height:100%;background:var(--ok)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(125,226,168,.15)}
+.dot.flash{background:#fff}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;background:var(--p3);border:1px solid var(--hl2);font-weight:600;font-size:13px;white-space:nowrap;user-select:none;-webkit-user-select:none}
+.btn:hover{background:#262931}
+.btn:active,.btn.held{background:#30333c}
+.btn[disabled]{opacity:.4;cursor:default}
+.btn.pri{background:var(--ink);color:#0b0c0e;border-color:var(--ink)}
+.btn.pri:hover{background:#fff}
+.btn.play{color:var(--ok);border-color:rgba(125,226,168,.45)}
+.btn.play.on{background:rgba(125,226,168,.15)}
+.btn.cue{color:var(--warn);border-color:rgba(255,191,90,.45)}
+.btn.mt.on{color:var(--a);border-color:rgba(76,194,255,.55);background:rgba(76,194,255,.1)}
+.btn.rec{color:var(--bad);border-color:rgba(255,107,107,.5)}
+.btn.rec.on{background:var(--bad);color:#1a0808;border-color:var(--bad)}
+.btn.xs{height:24px;padding:0 8px;font-size:12px;border-radius:6px}
+.btn:focus-visible,.seg button:focus-visible,.pill:focus-visible,.jog:focus-visible,.knob:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+.waves{position:relative;border:1px solid var(--hl);border-radius:var(--r);overflow:hidden;background:#08090b}
+.waves canvas{position:absolute;inset:0;width:100%;height:100%}
+#go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:40px;padding:0 22px;font-size:15px}
+.decks{display:grid;grid-template-columns:minmax(0,1fr) 250px minmax(0,1fr);gap:8px}
+.pn{background:var(--p1);border:1px solid var(--hl);border-radius:var(--r);padding:12px 14px}
+.deck{position:relative}
+.deck::before{content:"";position:absolute;left:-1px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--dc)}
+.deck.a{--dc:var(--a)}.deck.b{--dc:var(--b)}
+.dh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.dl{font:700 13px "Inter Tight",sans-serif;color:var(--bg);background:var(--dc);width:22px;height:22px;border-radius:6px;display:grid;place-items:center}
+.ti b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ti span{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rem{font:600 14px "Inter Tight",sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.dbody{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:start;margin-top:8px}
+.dm{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.big{font-size:40px;font-weight:600;line-height:.95;letter-spacing:-.02em;white-space:nowrap}
+.unit{font-size:12px;color:var(--mute);margin-top:4px;white-space:nowrap}
+.kv{display:grid;grid-template-columns:auto auto;gap:2px 10px;font-size:12px;color:var(--mute);align-items:center}
+.kv b{color:var(--ink);font:600 13px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv .seg button{padding:1px 6px}
+.beats{display:flex;gap:4px;margin:10px 0}
+.beats i{flex:1;height:5px;border-radius:3px;background:var(--hl2)}
+.beats i.on{background:var(--dc)}
+.tr{display:flex;gap:6px;flex-wrap:wrap}
+.tr .btn{flex:1;min-width:52px}
+.tr+.tr{margin-top:6px}
+.jogc{display:flex;flex-direction:column;align-items:center;gap:6px}
+.jog{width:108px;height:108px;border-radius:50%;position:relative;touch-action:none;cursor:grab;background:radial-gradient(circle,#24262c 0 28%,#0f1013 29% 31%,#1d1f24 32% 60%,#0c0d10 61% 64%,#191b20 65% 100%);border:1px solid var(--hl2);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 16px rgba(0,0,0,.35)}
+.jog .mk{position:absolute;inset:0}
+.jog .mk::after{content:"";position:absolute;left:50%;top:6%;width:4px;height:17%;margin-left:-2px;border-radius:2px;background:var(--dc)}
+.fad{display:flex;flex-direction:column;align-items:center;gap:2px;font:600 12px "Inter Tight",sans-serif;color:var(--mute)}
+.tempo{writing-mode:vertical-lr;direction:ltr;width:30px;height:128px;accent-color:var(--dc);margin:0;cursor:pointer}
+.tempo:disabled{opacity:.35;cursor:not-allowed}
+.mixer{display:flex;flex-direction:column;gap:10px;padding:10px 12px}
+.mxh{display:flex;justify-content:space-between;align-items:center}
+.mx{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
+.strip{display:grid;grid-template-columns:auto auto;gap:8px;justify-content:center;align-items:start}
+.knobs{display:flex;flex-direction:column;gap:6px;align-items:center}
+.kn{display:flex;flex-direction:column;align-items:center;font:600 10px "Inter Tight",sans-serif;color:var(--dim);gap:1px}
+.knob{width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#2c2f36,#17181c);border:1px solid var(--hl2);position:relative;cursor:ns-resize;touch-action:none}
+.knob::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(from 225deg,var(--kc,var(--hl2)) calc(var(--p,50)*2.7deg),transparent 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%);opacity:.9}
+.knob i{position:absolute;left:50%;top:3px;width:2px;height:10px;margin-left:-1px;background:var(--ink);border-radius:1px;transform-origin:1px 13px}
+.knob.kill{--kc:var(--bad)}
+.vf{display:flex;gap:5px;align-items:stretch}
+.meter{width:6px;border-radius:3px;background:#0a0b0d;border:1px solid var(--hl);position:relative;overflow:hidden;height:136px}
+.meter i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--ok) 0 70%,var(--warn) 70% 88%,var(--bad) 88%);height:0}
+.vol{writing-mode:vertical-lr;direction:rtl;width:26px;height:136px;margin:0;accent-color:#c9ccd3;cursor:pointer}
+.xf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font:600 11px "Inter Tight",sans-serif;color:var(--mute)}
+#xf{width:100%;accent-color:#c9ccd3}
+.bottom{display:grid;grid-template-columns:200px minmax(0,1fr) 330px;gap:8px;min-height:0}
+.side{overflow:auto;padding:8px}
+.side h3{font:600 11px Inter,sans-serif;color:var(--dim);margin:8px 8px 4px}
+.side button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;gap:8px;width:100%;padding:5px 8px;border-radius:6px;color:#c8cbd2;font-size:13px}
+.side button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side button em{font-style:normal;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.side button:hover{background:var(--p2)}
+.side button[aria-current=true]{background:var(--hl);color:var(--ink)}
+.side .fold{color:var(--mute);font-size:12px;padding:6px 8px 2px;font-weight:600}
+.list{display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
+.lh{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--hl)}
+.search{flex:1;max-width:340px;height:30px;border-radius:7px;border:1px solid var(--hl2);background:var(--bg);color:var(--ink);padding:0 10px;font:13px Inter,sans-serif}
+.search:focus{outline:none;border-color:var(--a)}
+.lh .count{color:var(--dim);font-size:12px;margin-right:auto}
+.tbl{overflow:auto;flex:1}
+.cols{display:grid;grid-template-columns:minmax(150px,2.2fr) minmax(100px,1.3fr) 62px 44px 48px 98px 60px;gap:10px;align-items:center;padding:0 12px}
+.thd{position:sticky;top:0;background:var(--p1);height:30px;border-bottom:1px solid var(--hl);z-index:1}
+.thd button{all:unset;cursor:pointer;font-size:11.5px;color:var(--mute);font-weight:500}
+.thd button.on{color:var(--ink)}
+.row{height:31px;border-bottom:1px solid #191b20;font-size:13px}
+.row:hover{background:var(--p2)}
+.row.la{box-shadow:inset 3px 0 var(--a)}.row.lb{box-shadow:inset 3px 0 var(--b)}.row.la.lb{box-shadow:inset 3px 0 var(--a),inset 6px 0 var(--b)}
+.row>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .a2{color:var(--mute)}
+.r{text-align:right;font-family:"Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.tag{font-size:11px;font-weight:600;padding:1px 7px;border-radius:10px;background:var(--hl);color:var(--mute);justify-self:start;white-space:nowrap}
+.tag.rb{background:rgba(125,226,168,.12);color:var(--ok)}
+.tag.est{background:rgba(255,191,90,.12);color:var(--warn)}
+.tag.err{background:rgba(255,92,138,.12);color:var(--b)}
+.ld{display:flex;gap:4px;justify-content:flex-end}
+.empty{padding:28px;color:var(--mute);max-width:560px}
+.empty b{color:var(--ink)}
+body.dragging .list{outline:2px dashed var(--a);outline-offset:-6px}
+.coach{display:flex;flex-direction:column;gap:9px;overflow:auto}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.lab{font-size:12px;color:var(--mute);font-weight:500;margin:0}
+.clock{font:600 22px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.pmeter{position:relative;height:24px;border-radius:6px;background:linear-gradient(90deg,#2b1a20,#1b1d22 38%,#1c3326 47% 53%,#1b1d22 62%,#2b1a20);border:1px solid var(--hl)}
+.pmeter i{position:absolute;top:3px;bottom:3px;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff;left:50%}
+.mscale{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:3px}
+.gaprow{display:flex;justify-content:space-between;font-size:13px;align-items:baseline}
+.gaprow b{font:600 14px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+.score{font:600 48px/.9 "Inter Tight",sans-serif;letter-spacing:-.03em}
+.grade{font:600 15px "Inter Tight",sans-serif}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:12px;color:var(--mute);grid-column:1/-1;margin-top:6px}
+.facts b{display:block;color:var(--ink);font:600 13px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.msg{font-size:12.5px;color:#c8cbd2;margin:0}
+.three{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
+.chips{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--dim);flex-wrap:wrap}
+.chips em{font:600 11px "Inter Tight",sans-serif;font-style:normal;padding:1px 6px;border-radius:4px;background:var(--hl);color:var(--mute)}
+.chips em.g{color:var(--ok)}.chips em.w{color:var(--warn)}.chips em.r{color:var(--bad)}
+.warnchip{font-size:12px;font-weight:600;color:var(--bad);background:rgba(255,107,107,.12);border-radius:6px;padding:4px 8px}
+.mixes{display:flex;flex-direction:column;gap:2px}
+.mixes button{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:6px 8px;border-radius:6px;font-size:12.5px}
+.mixes button:hover{background:var(--p2)}
+.mixes b{font:600 13px "Inter Tight",sans-serif}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--p1);border-left:1px solid var(--hl);z-index:10;display:flex;flex-direction:column}
+.dhd{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--hl)}
+.dhd h2{font:600 18px "Inter Tight",sans-serif;margin:0}
+.dsc{overflow:auto;padding:4px 18px 24px}
+.dsc section{padding:16px 0;border-bottom:1px solid var(--hl)}
+.dsc h3{font:600 14px "Inter Tight",sans-serif;margin:0 0 8px}
+.dsc p{margin:0 0 10px;color:var(--mute);font-size:13px}
+.dsc p b{color:var(--ink);font-weight:600}
+.sel2{width:100%;height:32px;border-radius:7px;border:1px solid var(--hl2);background:var(--bg);color:var(--ink);padding:0 8px;font:13px Inter,sans-serif;margin-bottom:10px}
+.wiz{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--p2);margin-bottom:6px;font-size:13px;color:var(--mute)}
+.wiz b{color:var(--a)}
+.mapg{font:600 11px Inter,sans-serif;color:var(--dim);margin:12px 0 2px}
+.map{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 8px;align-items:center;padding:6px 0;border-top:1px solid #1b1d22;font-size:13px}
+.map small{display:block;color:var(--dim);font-size:11.5px;font-family:"Inter Tight",sans-serif}
+.map small.ok{color:var(--ok)}
+.map.learning{background:rgba(76,194,255,.08);margin:0 -8px;padding:6px 8px;border-radius:6px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:#c8cbd2;cursor:pointer;margin-top:6px}
+.chk input{width:15px;height:15px;accent-color:var(--a)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px;color:var(--mute)}
+kbd{font:600 11px Inter,sans-serif;background:var(--bg);border:1px solid var(--hl2);border-bottom-width:2px;border-radius:4px;padding:2px 6px;color:var(--ink);white-space:nowrap}
+.range2{width:100%;accent-color:var(--a)}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column}
+.shd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--hl)}
+.shd h2{font:600 26px/1.1 "Inter Tight",sans-serif;margin:2px 0 0;letter-spacing:-.01em}
+.sbody{overflow:auto;padding:16px 20px 28px;display:flex;flex-direction:column;gap:12px;max-width:1240px;width:100%;margin:0 auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.tile{background:var(--p1);border:1px solid var(--hl);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.tile span{font-size:12px;color:var(--mute)}
+.tile b{font:600 26px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.tile small{font-size:12px;color:var(--dim)}
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.sbody h3{font:600 15px "Inter Tight",sans-serif;margin:0 0 10px}
+.lvlrow{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mute)}
+.xpbig{flex:1;height:8px;border-radius:4px;background:var(--hl);overflow:hidden}
+.xpbig i{display:block;height:100%;background:var(--ok)}
+.bars{display:grid;grid-template-columns:repeat(14,1fr);gap:6px;height:130px;align-items:end}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;font-size:11px;color:var(--dim)}
+.bars i{width:100%;background:var(--a);border-radius:3px 3px 0 0;min-height:2px}
+.trend{width:100%;height:120px;display:block;background:linear-gradient(to bottom,transparent 49.5%,var(--hl) 50%,transparent 50.5%)}
+.stat{list-style:none;margin:0;padding:0}
+.stat li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--hl);font-size:13px;color:var(--mute)}
+.stat b{color:var(--ink);font:600 14px "Inter Tight",sans-serif;white-space:nowrap}
+.mixlist{display:flex;flex-direction:column}
+.mixlist button{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto 50px;gap:12px;padding:8px;border-radius:6px;font-size:13px;color:#c8cbd2}
+.mixlist button:hover{background:var(--p2)}
+.mixlist b{text-align:right;font:600 14px "Inter Tight",sans-serif}
+.tl{padding:10px 12px}
+.tlh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.lgd{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.lgd i{width:10px;height:10px;border-radius:2px;display:inline-block;margin-left:8px}
+.tl .fig{position:relative;height:260px}
+.tl canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+.tcard{display:flex;flex-direction:column;gap:8px}
+.tch{display:flex;align-items:baseline;gap:10px}
+.tch .n{color:var(--mute);font-size:12px}
+.tsc{margin-left:auto;font:600 22px "Inter Tight",sans-serif}
+.tsc.g{color:var(--ok)}.tsc.w{color:var(--warn)}.tsc.r{color:var(--bad)}
+.tnames{margin:0;font-size:13px;color:#c8cbd2}
+.tnames em{color:var(--dim);font-style:normal;margin:0 4px}
+.tnames span{font:700 11px "Inter Tight",sans-serif;color:var(--bg);border-radius:4px;padding:0 5px;margin-right:5px}
+.dA{background:var(--a)}.dB{background:var(--b)}
+.tcard .facts{margin:0}
+.tcard .btn{align-self:flex-start}
+.shd .tr .btn{flex:none}
+[hidden]{display:none!important}
+@media(max-width:1240px){.dbody{grid-template-columns:minmax(0,1fr) auto}.jogc{display:none}.big{font-size:34px}.bottom{grid-template-columns:180px minmax(0,1fr) 290px}.cols{grid-template-columns:minmax(110px,2fr) minmax(70px,1fr) 56px 38px 40px 60px;gap:8px}.cols>:nth-child(6){display:none}}
+@media(max-width:900px){body{overflow:auto}.app{height:auto;grid-template-rows:46px 190px auto auto}.decks{grid-template-columns:minmax(0,1fr)}.bottom{grid-template-columns:minmax(0,1fr)}.side{display:none}.list{height:420px}.bar .pill{display:none}.cols{grid-template-columns:minmax(0,1fr) 60px 64px}.cols>:nth-child(2),.cols>:nth-child(4),.cols>:nth-child(5),.cols>:nth-child(6){display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="5" width="3" height="12" rx="1.5" fill="#4cc2ff"/><rect x="7" y="2" width="3" height="18" rx="1.5" fill="#4cc2ff"/><rect x="12" y="4" width="3" height="14" rx="1.5" fill="#ff5c8a"/><rect x="17" y="7" width="3" height="8" rx="1.5" fill="#ff5c8a"/></svg>Mixlab</div>
+    <div class="seg mode" role="group" aria-label="Mode"><button data-mode="train" aria-pressed="true">Train</button><button data-mode="mix" aria-pressed="false">Mix</button></div>
+    <div class="seg" role="group" aria-label="Difficulty" id="lvSeg"><button data-lv="guided" aria-pressed="true">Guided</button><button data-lv="club" aria-pressed="false">Club</button><button data-lv="ears" aria-pressed="false">Ears only</button></div>
+    <div class="sp"></div>
+    <button class="pill" id="progPill" title="Your progress"><span class="lvl" id="lvlBadge">1</span><span id="lvlName">Bedroom</span><i class="xpbar"><b id="xpFill"></b></i></button>
+    <button class="pill" id="libPill" title="rekordbox library"><i class="dot" id="libDot"></i><span id="libName">Demo crate</span></button>
+    <button class="pill" id="ctlPill" title="Controller"><i class="dot" id="ctlDot"></i><span id="ctlName">No controller</span></button>
+    <button class="btn" id="setupBtn">Setup</button>
+  </header>
+
+  <section class="waves">
+    <canvas id="cv" aria-label="Waveforms: Deck A on top, Deck B below, playhead in the centre"></canvas>
+    <button class="btn pri" id="go">Start round</button>
+  </section>
+
+  <section class="decks">
+    <div class="pn deck a" id="deckA"></div>
+    <div class="pn mixer" id="mixer">
+      <div class="mxh"><span class="lab">Mixer</span><span class="lab">Double-click to reset</span></div>
+      <div class="mx" id="mx"></div>
+      <div class="xf"><span>A</span><input type="range" id="xf" min="0" max="1" step="0.005" value="0.5" aria-label="Crossfader"><span>B</span></div>
+    </div>
+    <div class="pn deck b" id="deckB"></div>
+  </section>
+
+  <section class="bottom">
+    <aside class="pn side" id="side"></aside>
+    <div class="pn list">
+      <div class="lh">
+        <input class="search" id="q" type="search" placeholder="Search title, artist, key or BPM" aria-label="Search tracks">
+        <span class="count" id="count"></span>
+        <button class="btn xs" id="addTracks">Add tracks</button>
+      </div>
+      <div class="tbl" id="tbl"></div>
+    </div>
+    <div class="pn coach" id="coach">
+      <div id="trainPanel">
+        <div class="mh"><span class="lab" id="status">Ready</span><span class="clock" id="clock">0.0s</span></div>
+        <div id="guide" style="margin-top:8px">
+          <div class="gaprow"><span class="lab">Tempo gap</span><b id="gap">—</b></div>
+          <div class="pmeter" style="margin-top:6px" aria-hidden="true"><i id="needle"></i></div>
+          <div class="mscale"><span>B late</span><span>locked</span><span>B early</span></div>
+        </div>
+        <div class="res" id="res" hidden>
+          <div class="score" id="pts">0</div>
+          <div><div class="grade" id="grade"></div><div class="lab" id="rn2"></div></div>
+          <div class="facts">
+            <span>Tempo gap<b id="rTempo"></b></span><span>Beat offset<b id="rPhase"></b></span>
+            <span>Bars<b id="rBar"></b></span><span>Time to lock<b id="rTime"></b></span>
+          </div>
+        </div>
+      </div>
+      <div id="mixPanel" hidden>
+        <div class="mh"><span class="lab" id="recStatus">Mix recorder</span><span class="clock" id="recClock">0:00</span></div>
+        <div class="tr" style="margin-top:8px"><button class="btn rec" id="recBtn">Record mix</button></div>
+        <div id="liveBlend" style="margin-top:8px" hidden>
+          <div class="gaprow"><span class="lab">Blend</span><b id="liveOff">—</b></div>
+          <div class="pmeter" style="margin-top:6px" aria-hidden="true"><i id="needle2"></i></div>
+          <div class="warnchip" id="clashWarn" style="margin-top:6px" hidden>Both basslines are up. Cut one low EQ.</div>
+        </div>
+        <p class="lab" style="margin-top:10px">Recent mixes</p>
+        <div class="mixes" id="mixes"></div>
+      </div>
+      <p class="msg" id="msg"></p>
+      <div class="three" id="trainBtns"><button class="btn pri" id="lock">Lock in</button><button class="btn" id="restart">Restart</button><button class="btn" id="shuffle">Shuffle</button></div>
+      <div class="chips" id="chips"></div>
+    </div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Setup">
+  <div class="dhd"><h2>Setup</h2><button class="btn xs" id="closeSetup">Done</button></div>
+  <div class="dsc">
+    <section>
+      <h3>rekordbox library</h3>
+      <div id="libDesk">
+        <p id="libStatus">No collection connected yet.</p>
+        <div class="tr" style="margin-bottom:10px"><button class="btn pri" id="pickXml">Choose rekordbox XML</button><button class="btn" id="reloadXml">Reload</button></div>
+        <p>In rekordbox choose <b>File › Export Collection in xml format</b>. Mixlab reads your tracks, playlists, beatgrids, keys and cue points from it and loads the audio straight from your drive. Export again whenever your library changes; Mixlab notices the new file.</p>
+      </div>
+      <div id="libWeb" hidden>
+        <p id="libStatusWeb">In the browser, add the XML and then the audio files you want to practise with. The desktop app loads your whole collection automatically.</p>
+        <div class="tr"><button class="btn pri" id="addXmlWeb">Add rekordbox XML</button><button class="btn" id="addAudioWeb">Add tracks</button></div>
+      </div>
+    </section>
+    <section>
+      <h3>Controller</h3>
+      <p id="midiNote">Connect your XDJ-RX3 by USB. On Windows, <b>close rekordbox</b> first, as it holds the controls while open. Pick the device, then press <b>Learn all</b> and move each control as it’s named.</p>
+      <select class="sel2" id="midiIn" aria-label="MIDI input"></select>
+      <div id="maps"></div>
+      <label class="lab" for="sens" style="display:block;margin-top:12px">Jog sensitivity</label>
+      <input type="range" class="range2" id="sens" min="0.2" max="4" step="0.1" value="1">
+    </section>
+    <section>
+      <h3>Audio output</h3>
+      <p>Send sound to the RX3 to hear it on its master and headphones.</p>
+      <select class="sel2" id="outSel" aria-label="Audio output device"></select>
+      <label class="chk"><input type="checkbox" id="cue4"> Headphone cue on outputs 3 and 4</label>
+      <label class="chk"><input type="checkbox" id="split"> Split cue: Deck A left, Deck B right</label>
+      <p id="chNote" style="margin-top:8px"></p>
+    </section>
+    <section>
+      <h3>Keyboard</h3>
+      <div class="keys">
+        <kbd>Space</kbd><span>Play or pause Deck B (X for Deck A)</span>
+        <kbd>C / Z</kbd><span>Cue Deck B / Deck A</span>
+        <kbd>↑ ↓</kbd><span>Deck B tempo, hold Shift for fine (W / S for Deck A)</span>
+        <kbd>← →</kbd><span>Nudge Deck B (A / D for Deck A)</span>
+        <kbd>Enter</kbd><span>Lock in, in Train mode</span>
+        <kbd>R</kbd><span>Restart round in Train, record in Mix</span>
+        <kbd>N</kbd><span>Shuffle tracks in Train</span>
+      </div>
+    </section>
+  </div>
+</aside>
+<div class="sheet" id="review" hidden></div>
+<div class="sheet" id="progress" hidden></div>
+<input type="file" id="fAudio" multiple accept="audio/*,.mp3,.wav,.aif,.aiff,.flac,.m4a,.ogg" hidden>
+<input type="file" id="fXml" accept=".xml,text/xml,application/xml" hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "mixlab",
+  "productName": "Mixlab",
+  "version": "0.2.0",
+  "description": "DJ trainer: beatmatching rounds, mix recording and review, with your rekordbox library and controller",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-packager . Mixlab --platform=win32 --arch=x64 --out=dist --overwrite --ignore=^/dist --ignore=\\.zip$"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.5.0"
+  }
+}
